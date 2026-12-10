@@ -1,7 +1,7 @@
 import pytest
 
 from tests import TEST_DATA_PATH
-from refine_msa.readers import *
+from refine_msa.loading import *
 
 def test_read_aligned_fasta():
 
