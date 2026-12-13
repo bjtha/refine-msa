@@ -68,7 +68,7 @@ def parses(*__filetypes: str) -> Callable[[ParserFn], ParserFn]:
     return wrapper
 
 
-@parses("afa")
+@parses("afa", "fasta", "fa")
 def read_fasta(text: str) -> dict[str, str]:
 
     """
