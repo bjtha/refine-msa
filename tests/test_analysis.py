@@ -1,3 +1,5 @@
+import pytest
+
 from refine_msa.analysis import *
 
 def test_alignment_into_gap_mask():
@@ -70,6 +72,18 @@ def test_calculate_entropy_per_position():
     rounded_result = [round(e, 2) for e in calculate_entropy_per_position(aln, weights)]
     assert rounded_result == [0.14, 0.23]
 
+    # Supplying incomplete mapping of weights raises a ValueError
+    aln = {
+        "A": "AA",
+        "B": "AC",
+        "C": "CA",
+        "Elephant": "CC"
+    }
+
+    with pytest.raises(ValueError, match="Elephant"):
+        calculate_entropy_per_position(aln, weights)
+
+
 def test_per_sequence_correspondence():
 
     aln = {
@@ -118,6 +132,7 @@ def test_include():
     assert "list_names" not in result
     assert "count" not in result
 
+    # Decorating a function with include() adds it to the analysis list
     @include()
     def list_names(aln: dict) -> list[str]:
         return list(aln)
@@ -127,7 +142,5 @@ def test_include():
         return len(aln)
 
     result = analyse(aln)
-
-    # Decorating a function with include() adds it to the analysis list
     assert result["list_names"] == ["A", "B", "C", "D", "E"]
     assert result["count"] == 5

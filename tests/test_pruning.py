@@ -1,3 +1,5 @@
+import pytest
+
 from refine_msa.pruning import *
 
 def test_condition():
@@ -21,6 +23,9 @@ def test_condition():
 
     between_two_and_three = condition(scores, Operator.BETWEEN, 2, 3)
     assert [between_two_and_three(name) for name in scores] == [False, False, True, True]
+
+    with pytest.raises(ValueError, match="Elephant"):
+        greater_than_one("Elephant")
 
 def test_prune():
 
@@ -52,3 +57,5 @@ def test_prune():
     pruned = prune(aln, [gappiness_less_than_two, flavour_is_chocolatey])
     assert list(pruned) == ["A"]
 
+    # Supplying no conditions returns the input alignment
+    assert prune(aln, []) == aln
