@@ -1,14 +1,14 @@
 from collections import defaultdict
 from math import log2
-from typing import Callable, Concatenate, Any
+from typing import Callable, Any
 
 import numpy as np
 
 type Alignment = dict[str, str]
-type AnalysisFn = Callable[Concatenate[Alignment, ...], Any]
-
+type AnalysisFn = Callable[[Alignment], Any]
 
 ANALYSERS_BY_NAME: dict[str, AnalysisFn] = {}
+
 
 def analyse(aln: Alignment) -> dict:
 
