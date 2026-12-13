@@ -1,0 +1,133 @@
+from refine_msa.analysis import *
+
+def test_alignment_into_gap_mask():
+
+    aln = {
+        "A": "M--",
+        "B": "-M-",
+        "C": "-MM",
+        "D": "MMM",
+        "E": "-MM"
+    }
+    correct_mask = [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 1, 1],
+        [1, 1, 1],
+        [0, 1, 1]
+    ]
+
+    # Non-gaps are represented with 1, gaps with 0.
+    assert alignment_into_gap_mask(aln) == correct_mask
+
+def test_calculate_score_matrix():
+
+    mask = [
+        [1, 0, 0],
+        [0, 1, 0],
+        [0, 1, 1],
+        [1, 1, 1],
+        [0, 1, 1]
+    ]
+
+    score_matrix = np.array([
+        [0.25, 0.00, 0.25],
+        [0.50, 0.75, 0.25],
+        [0.50, 0.75, 0.50],
+        [0.25, 0.75, 0.50],
+        [0.50, 0.75, 0.50]
+    ])
+
+    # Each position is scored based on the proportion of other rows with the same value
+    assert np.array_equal(calculate_score_matrix(mask), score_matrix)
+
+def test_calculate_entropy_per_position():
+
+    aln = {
+        "A": "A-E-FI",
+        "B": "-CE-GK",
+        "C": "-DE-HK",
+    }
+
+    # Positions with more diversity, ignoring gaps, have higher entropy
+    # Positions with zero diversity have zero entropy
+    entropies = [0, 0.15, 0, 0, 0.37, 0.21]
+    rounded_result = [round(e, 2) for e in calculate_entropy_per_position(aln)]
+
+    aln = {
+        "A": "AA",
+        "B": "AC",
+        "C": "CA",
+    }
+
+    weights = {
+        "A": 1,
+        "B": 2,
+        "C": 0.5,
+    }
+
+    # Sequences with higher weights contribute more to the entropy
+    rounded_result = [round(e, 2) for e in calculate_entropy_per_position(aln, weights)]
+    assert rounded_result == [0.14, 0.23]
+
+def test_per_sequence_correspondence():
+
+    aln = {
+        "A": "M--",
+        "B": "-M-",
+        "C": "-MM",
+        "D": "MMM",
+        "E": "-MM"
+    }
+
+    scores = {
+        "A": 0.17,
+        "B": 0.5,
+        "C": 0.58,
+        "D": 0.5,
+        "E": 0.58
+    }
+    rounded_result = {n: round(s, 2) for n, s in per_sequence_correspondence(aln).items()}
+
+    # Correspondence is averaged over each sequence.
+    assert rounded_result == scores
+
+def test_overall_correspondence():
+
+    aln = {
+        "A": "M--",
+        "B": "-M-",
+        "C": "-MM",
+        "D": "MMM",
+        "E": "-MM"
+    }
+    # Correspondence is averaged over the whole alignment
+    assert round(overall_correspondence(aln), 2) == 0.47
+
+def test_include():
+
+    aln = {
+        "A": "M--",
+        "B": "-M-",
+        "C": "-MM",
+        "D": "MMM",
+        "E": "-MM"
+    }
+
+    result = analyse(aln)
+    assert "list_names" not in result
+    assert "count" not in result
+
+    @include()
+    def list_names(aln: dict) -> list[str]:
+        return list(aln)
+
+    @include(as_name="count")
+    def count_sequences(aln: dict) -> int:
+        return len(aln)
+
+    result = analyse(aln)
+
+    # Decorating a function with include() adds it to the analysis list
+    assert result["list_names"] == ["A", "B", "C", "D", "E"]
+    assert result["count"] == 5
