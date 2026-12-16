@@ -27,12 +27,19 @@ def analyse(aln: Alignment) -> dict:
     return results
 
 
-def include(as_name: str | None = None) -> Callable[[AnalysisFn], AnalysisFn]:
+def include(
+        function: AnalysisFn | None = None,
+        *, as_name: str | None = None
+):
+
     """
     Decorator for registering analysis functions.
 
-    :param as_name: (Optional) key the analysis result should be assigned to in the
-                    result dict. Default behaviour is to use function name.
+    Call without arguments to use function name as the key in the results.
+    Otherwise, use 'as_name' to give an alternative name.
+
+    :param function: analysis function to be registered
+    :param as_name: (Optional) alternative key for the results
     :returns: wrapper function
     """
 
@@ -40,6 +47,10 @@ def include(as_name: str | None = None) -> Callable[[AnalysisFn], AnalysisFn]:
         name = as_name or fn.__name__
         ANALYSERS_BY_NAME[name] = fn
         return fn
+
+    if isinstance(function, Callable):
+        return wrapper(function)
+
     return wrapper
 
 
@@ -98,7 +109,7 @@ def calculate_score_matrix(gap_mask: list[list[int]]) -> np.ndarray:
 
     return score_matrix
 
-@include()
+@include
 def per_sequence_correspondence(aln: Alignment) -> dict[str, float]:
 
     """
@@ -119,7 +130,7 @@ def per_sequence_correspondence(aln: Alignment) -> dict[str, float]:
     avg_score_per_sequence = np.average(score_matrix, axis=1)
     return {name: float(score) for name, score in zip(aln, avg_score_per_sequence)}
 
-@include()
+@include
 def overall_correspondence(aln: Alignment) -> float:
 
     """
@@ -200,7 +211,7 @@ def calculate_entropy_per_position(
 
     return scores
 
-@include()
+@include
 def overall_entropy(aln: Alignment) -> float:
 
     """

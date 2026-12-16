@@ -34,6 +34,9 @@ def test_align():
     # The output sequences without gaps should be identical to the input sequences
     assert aln["P41407"].replace("-", "") == sequences["P41407"]
 
+@pytest.mark.slow
+def test_alignment_error():
+
     # Malformed fasta causes alignment to fail and raises a RuntimeError
     with pytest.raises(RuntimeError, match="MUSCLE"):
         align({"P41407": ""})

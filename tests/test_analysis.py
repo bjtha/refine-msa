@@ -133,7 +133,7 @@ def test_include():
     assert "count" not in result
 
     # Decorating a function with include() adds it to the analysis list
-    @include()
+    @include
     def list_names(aln: dict) -> list[str]:
         return list(aln)
 
