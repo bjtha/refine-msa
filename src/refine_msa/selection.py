@@ -41,10 +41,10 @@ def condition(context: dict, op: Operator, *args: Any) -> Condition:
         return operator_fn(item, *args)
     return fn
 
-def prune(aln: Alignment, conditions: Iterable[Condition]) -> Alignment:
+def select(aln: Alignment, conditions: Iterable[Condition]) -> dict[str, str]:
 
     """
-    Filter an alignment based on given conditions.
+    Select sequences from an alignment that meet given conditions.
 
     :param aln: sequence alignment in the form { name : sequence }
     :param conditions: iterable of functions which take a name from the sequence
@@ -52,7 +52,7 @@ def prune(aln: Alignment, conditions: Iterable[Condition]) -> Alignment:
     :return: the filtered alignment
     """
 
+    seqs = {name: seq.replace("-", "") for name, seq in aln.items()}
     for cnd in conditions:
-        aln = {name: seq for name, seq in aln.items() if cnd(name)}
-
-    return aln
+        seqs = {name: seq for name, seq in seqs.items() if cnd(name)}
+    return seqs

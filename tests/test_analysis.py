@@ -130,17 +130,35 @@ def test_include():
 
     result = analyse(aln)
     assert "list_names" not in result
-    assert "count" not in result
 
-    # Decorating a function with include() adds it to the analysis list
+    # Decorating a function with include adds it to the analysis list
     @include
     def list_names(aln: dict) -> list[str]:
         return list(aln)
 
-    @include(as_name="count")
-    def count_sequences(aln: dict) -> int:
-        return len(aln)
-
     result = analyse(aln)
     assert result["list_names"] == ["A", "B", "C", "D", "E"]
-    assert result["count"] == 5
+
+    # Incorrect use raises ValueError
+    with pytest.raises(ValueError, match="must be Callable, not str"):
+        @include("banana")
+        def count():
+            ...
+
+def test_report():
+
+    @include(report_format="Weight = {:.2f} kg")
+    def weight_in_kgs():
+        ...
+
+    @include
+    def height_in_cms():
+        ...
+
+    results = {
+        "weight_in_kgs": 0.9755834,
+        "height_in_cms": 26,
+    }
+
+    items = report(results)
+    assert items == ["Weight = 0.98 kg"]

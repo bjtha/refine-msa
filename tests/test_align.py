@@ -1,6 +1,6 @@
 import pytest
 
-from refine_msa.align import *
+from refine_msa.alignment import *
 
 def test_select_binary():
 

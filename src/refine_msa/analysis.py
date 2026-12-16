@@ -8,7 +8,7 @@ type Alignment = dict[str, str]
 type AnalysisFn = Callable[[Alignment], Any]
 
 ANALYSERS_BY_NAME: dict[str, AnalysisFn] = {}
-
+REPORT_FORMAT_BY_NAME: dict[str, str] = {}
 
 def analyse(aln: Alignment) -> dict:
 
@@ -29,29 +29,53 @@ def analyse(aln: Alignment) -> dict:
 
 def include(
         function: AnalysisFn | None = None,
-        *, as_name: str | None = None
+        *, report_format: str | None = None
 ):
 
     """
-    Decorator for registering analysis functions.
+    Register an analysis function.
 
-    Call without arguments to use function name as the key in the results.
-    Otherwise, use 'as_name' to give an alternative name.
+    Adding a report format includes the function result in the output
+    of report(). Formats are given as template strings into which the
+    result is interpolated, e.g. 'Length = {:.1f} m'.
 
     :param function: analysis function to be registered
-    :param as_name: (Optional) alternative key for the results
+    :param report_format: Formatting to apply in report
     :returns: wrapper function
     """
 
     def wrapper(fn: AnalysisFn):
-        name = as_name or fn.__name__
-        ANALYSERS_BY_NAME[name] = fn
+        ANALYSERS_BY_NAME[fn.__name__] = fn
+        if report_format:
+            REPORT_FORMAT_BY_NAME[fn.__name__] = report_format
         return fn
 
-    if isinstance(function, Callable):
+    if function is None:
+        return wrapper
+    elif isinstance(function, Callable):
         return wrapper(function)
 
-    return wrapper
+    msg = f"First argument to include must be Callable, not {type(function).__name__}"
+    raise ValueError(msg)
+
+
+def report(results: dict[str, Any]) -> list[str]:
+
+    """
+    Generate report lines for results.
+
+    Format of the result is registered the 'report_format' parameter
+    of the include() decorator. Results without formats are ignored.
+
+    :param results: dictionary containing analysis results
+    :return: list of formatted strings, one per result.
+    """
+
+    items: list[str] = []
+    for name, result in results.items():
+        if fmt := REPORT_FORMAT_BY_NAME.get(name):
+            items.append(fmt.format(result))
+    return items
 
 
 def alignment_into_gap_mask(aln: Alignment) -> list[list[int]]:
@@ -130,7 +154,7 @@ def per_sequence_correspondence(aln: Alignment) -> dict[str, float]:
     avg_score_per_sequence = np.average(score_matrix, axis=1)
     return {name: float(score) for name, score in zip(aln, avg_score_per_sequence)}
 
-@include
+@include(report_format="Correspondence = {:.2f}")
 def overall_correspondence(aln: Alignment) -> float:
 
     """
@@ -211,7 +235,7 @@ def calculate_entropy_per_position(
 
     return scores
 
-@include
+@include(report_format="Entropy = {:.2f}")
 def overall_entropy(aln: Alignment) -> float:
 
     """

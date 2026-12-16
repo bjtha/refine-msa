@@ -1,6 +1,6 @@
 import pytest
 
-from refine_msa.pruning import *
+from refine_msa.selection import *
 
 def test_condition():
 
@@ -27,7 +27,7 @@ def test_condition():
     with pytest.raises(ValueError, match="Elephant"):
         greater_than_one("Elephant")
 
-def test_prune():
+def test_selection():
 
     aln = {
         "A": "MSVF",
@@ -50,12 +50,13 @@ def test_prune():
     gappiness_less_than_two = condition(analysis["gappiness"], Operator.LESS_THAN, 2)
     flavour_is_chocolatey = condition(analysis["flavour"], Operator.EQUAL_TO, "chocolatey")
 
-    # Conditions are applied to alignment, and a filtered alignment is returned
-    pruned = prune(aln, [gappiness_less_than_two])
-    assert list(pruned) == ["A", "C"]
+    # Conditions are applied to alignment and selected sequences are returned ungapped
+    selected = select(aln, [gappiness_less_than_two])
+    assert list(selected) == ["A", "C"]
+    assert selected["C"] == "MYT"
 
-    pruned = prune(aln, [gappiness_less_than_two, flavour_is_chocolatey])
-    assert list(pruned) == ["A"]
+    selected = select(aln, [gappiness_less_than_two, flavour_is_chocolatey])
+    assert list(selected) == ["A"]
 
-    # Supplying no conditions returns the input alignment
-    assert prune(aln, []) == aln
+    # Supplying no conditions returns all the sequences
+    assert list(select(aln, [])) == ["A", "B", "C"]
