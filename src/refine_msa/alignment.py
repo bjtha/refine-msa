@@ -9,7 +9,8 @@ from refine_msa.loading import load_alignment
 type Alignment = dict[str, str]
 
 BINARIES = {
-    ("Windows", "64bit"): Path("src/bin/muscle-win64.v5.3.exe")
+    ("Windows", "64bit"): "src/bin/muscle-win64.v5.3.exe",
+    ("Linux", "64bit"): "src/bin/muscle-linux-x86.v5.3"
 }
 
 def select_binary(
@@ -48,12 +49,12 @@ def align(seqs_by_name: dict[str, str]) -> Alignment:
 
     with TemporaryDirectory() as tmpdir:
         tmpdir = Path(tmpdir)
-        seqs_path = tmpdir / "seqs.fa"
-        aln_path = tmpdir / "aln.afa"
+        seqs_path = str(tmpdir / "seqs.fa")
+        aln_path = str(tmpdir / "aln.afa")
 
         write_sequences_to_fasta(seqs_by_name, seqs_path, ungapped=True)
 
-        command = f"{path_to_binary} --align {seqs_path} --output {aln_path}"
+        command = [str(path_to_binary), "--align", seqs_path, "--output", aln_path]
         try:
             subprocess.run(command, capture_output=True, check=True)
         except subprocess.CalledProcessError as err:
