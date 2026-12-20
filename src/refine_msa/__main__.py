@@ -81,3 +81,6 @@ def main(
 
     write_sequences_to_fasta(aln, output, ungapped=True)
     logger.info(f"Sequences written to {output}")
+
+if __name__ == "__main__":
+    cli()

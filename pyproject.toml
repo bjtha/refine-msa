@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.scripts]
-refine-msa = "refine_msa:__main__.main"
+refine-msa = "refine_msa:__main__.cli"
 
 [build-system]
 requires = ["uv_build>=0.13.5,<0.14.0"]
