@@ -16,6 +16,17 @@ PARSERS_BY_FILETYPE_BY_LOADER: dict[str, dict[str, ParserFn]] = {}
 
 def loader(fn: Callable):
 
+    """
+    Decorator for functions which can use multiple parsers to load data.
+
+    Gives the function (fn) two functions as properties:
+        - fn.parser(), a decorator to register parser functions for this loader
+        - fn.get_parser(), a function to access registered parsers by filetype
+
+    :param fn: loader function
+    :return:
+    """
+
     parsers: dict[str, ParserFn] = {}
 
     def parser(*__filetypes: str) -> Callable[[ParserFn], ParserFn]:
@@ -32,8 +43,6 @@ def loader(fn: Callable):
                 parsers[ft] = fn
             return fn
         return wrapper
-
-    fn.parser = parser
 
     def get_parser(filetype: str) -> ParserFn:
 
@@ -52,6 +61,7 @@ def loader(fn: Callable):
             raise ParseError(msg)
         return parser
 
+    fn.parser = parser
     fn.get_parser = get_parser
 
     return fn
