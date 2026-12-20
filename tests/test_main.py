@@ -3,6 +3,7 @@ from tempfile import TemporaryDirectory, tempdir
 
 import pytest
 
+from refine_msa.loading import load_sequences
 from tests import TEST_DATA_PATH
 from refine_msa.__main__ import *
 
@@ -12,7 +13,7 @@ def run_main(**params) -> dict[str, str]:
         output_path = str(Path(temp_dir) / "test_output.fa")
         params.update({"output": output_path})
         main(**params)
-        return load(output_path)
+        return load_sequences(output_path)
 
 
 def test_with_alignment():

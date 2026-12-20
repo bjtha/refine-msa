@@ -1,9 +1,20 @@
+from tempfile import TemporaryDirectory
+
 import pytest
 
 from tests import TEST_DATA_PATH
 from refine_msa.loading import *
 
-def test_read_aligned_fasta():
+
+def loader_with_string(loader_fn: Callable, filename: str, text: str):
+
+    with TemporaryDirectory() as tmp_dir:
+        input_file = Path(tmp_dir) / filename
+        input_file.write_text(text)
+        return loader_fn(input_file)
+
+
+def test_read_fasta():
 
     # Fasta strings are parsed into a dictionary of { name: sequence }
     text = "\n".join([
@@ -33,7 +44,6 @@ def test_read_aligned_fasta():
         "MKGLIIIGSAQVN--SHTSAL",
         "LLGIAVPTQIATHDSDFAKNE",
     ])
-
     with pytest.raises(ParseError):
         read_fasta(text)
 
@@ -45,6 +55,8 @@ def test_read_aligned_fasta():
         "MKGLIIIGSAQVN--SHTSAL",
         "LLGIAVPTQIATHDSDFAKNE",
     ])
+    with pytest.raises(ParseError):
+        read_fasta(text)
 
     # Empty file raises a ParseError
     text = ""
@@ -113,20 +125,78 @@ def test_read_clustal():
         read_clustal(text)
 
 
-def test_load():
+def test_load_alignment():
 
     # Aligments are loaded from the given path
     path = str(TEST_DATA_PATH / "aln.afa")
-    data = load(path)
+    data = load_alignment(path)
     assert len(data) == 3
 
-    # Attempting to load a file with an unrecognised extension
-    # raises a ParseError
-    path = str(TEST_DATA_PATH / "aln.xxx")
-    with pytest.raises(ParseError, match="xxx"):
-        load(path)
+    # Attempting to load a file with an unrecognised extension raises a ParseError
+    path = str(TEST_DATA_PATH / "seqs.fasta")
+    with pytest.raises(ParseError, match="fasta"):
+        load_alignment(path)
 
-    # Parsing errors from the inner reader function are propogated up
-    path = str(TEST_DATA_PATH / "bad-aln.afa")
-    with pytest.raises(ParseError, match="P41407"):
-        load(path)
+    # Parsing errors from the inner parser function are propogated up
+    text = "\n".join([
+        ">P41407",
+        "",
+        ">Q50H63",
+        "MKGLIIIGSAQVN--SHTSAL",
+        "LLGIAVPTQIATHDSDFAKNE",
+    ])
+    with pytest.raises(ParseError, match="P41407 has no sequence"):
+        loader_with_string(load_alignment, "bad-aln.afa", text)
+
+    # Invalid sequences raise a ValidationError
+    text = "\n".join([
+        ">name",
+        "X",
+    ])
+    with pytest.raises(ValidationError, match="Invalid sequence"):
+        loader_with_string(load_alignment, "bad-aln.afa", text)
+
+    # Mismatched sequence lengths raise a ValidationError
+    text = "\n".join([
+        ">P41407",
+        "MSKVLVLK--ILAGYSQSNQL",
+        "FLGF-----IGITDVKF",
+        "",
+        ">Q50H63",
+        "MKGLIIIGSAQVN--SHTSAL",
+        "LLGIAVPTQIATHDSDFAKNE",
+    ])
+    with pytest.raises(ValidationError, match="length"):
+        loader_with_string(load_alignment, "bad-aln.afa", text)
+
+
+def test_load_sequences():
+
+    # Sequences are loaded from the given path
+    path = str(TEST_DATA_PATH / "seqs.fasta")
+    data = load_sequences(path)
+    assert len(data) == 3
+
+    # Attempting to load a file with an unrecognised extension raises a ParseError
+    path = str(TEST_DATA_PATH / "aln.afa")
+    with pytest.raises(ParseError, match="afa"):
+        load_sequences(path)
+
+    # Parsing errors from the inner parser function are propogated up
+    text = "\n".join([
+        ">P41407",
+        "",
+        ">Q50H63",
+        "MKGLIIIGSAQVNSHTSAL",
+        "LLGIAVPTQIATHDSDFAKNE",
+    ])
+    with pytest.raises(ParseError, match="P41407 has no sequence"):
+        loader_with_string(load_sequences, "bad-seqs.fa", text)
+
+    # Invalid sequences raise a ValidationError
+    text = "\n".join([
+        ">name",
+        "X",
+    ])
+    with pytest.raises(ValidationError, match="Invalid sequence"):
+        loader_with_string(load_sequences, "bad-seqs.fa", text)

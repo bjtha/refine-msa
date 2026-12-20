@@ -4,7 +4,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from refine_msa.output import write_sequences_to_fasta
-from refine_msa.loading import load
+from refine_msa.loading import load_alignment
 
 type Alignment = dict[str, str]
 
@@ -60,6 +60,6 @@ def align(seqs_by_name: dict[str, str]) -> Alignment:
             msg = f"Call to MUSCLE failed with error {err.stderr}"
             raise RuntimeError(msg)
 
-        aln = load(aln_path)
+        aln = load_alignment(aln_path)
 
     return aln

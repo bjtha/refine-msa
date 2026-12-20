@@ -4,14 +4,61 @@ from pathlib import Path
 import re
 from typing import Callable, Any
 
-from refine_msa.exceptions import ParseError
+from refine_msa.exceptions import ParseError, ValidationError
+from refine_msa.validation import is_valid_sequence, is_valid_aligned_sequence
 
 type PathType = str | PathLike[str]
 type ParserFn = Callable[[str], dict[str, str]]
 
 PARSERS_BY_FILETYPE: dict[str, ParserFn] = {}
 
-def load(path: PathType, filetype: str | None = None) -> dict[str, str]:
+PARSERS_BY_FILETYPE_BY_LOADER: dict[str, dict[str, ParserFn]] = {}
+
+def loader(fn: Callable):
+
+    parsers: dict[str, ParserFn] = {}
+
+    def parser(*__filetypes: str) -> Callable[[ParserFn], ParserFn]:
+
+        """
+        Decorator for registering functions to the filetypes they parse.
+
+        :param __filetypes: extensions of the filetypes the decorated function can parse.
+        :returns: wrapper function
+        """
+
+        def wrapper(fn: ParserFn):
+            for ft in __filetypes:
+                parsers[ft] = fn
+            return fn
+        return wrapper
+
+    fn.parser = parser
+
+    def get_parser(filetype: str) -> ParserFn:
+
+        """
+        Return parsing function for a given filetype extension.
+
+        :param filetype: extension of the filetype to parse, with no '.'
+        :raises ParseError: if filetype not recognised
+        :returns: parsing function
+        """
+
+        parser = parsers.get(filetype)
+        if not parser:
+            msg = (f"Cannot parse filetype '{filetype}'. "
+                   f"Allowed file types are: {", ".join(parsers)}")
+            raise ParseError(msg)
+        return parser
+
+    fn.get_parser = get_parser
+
+    return fn
+
+
+@loader
+def load_alignment(path: PathType, filetype: str | None = None):
 
     """
     Load sequences from an alignment file.
@@ -19,55 +66,60 @@ def load(path: PathType, filetype: str | None = None) -> dict[str, str]:
     :param path: Path to alignment file
     :param filetype: (Optional) specific filetype to use. If not given, infer from path.
     :raises ParseError: if any ParseError raised by the parsing function.
+    :raises ValidationError: if sequences fail validation.
     :return: Dictionary of aligned sequences in the form {name: sequence}.
     """
 
     path = Path(path)
-    parser = get_parser(
+    parser = load_alignment.get_parser(
         filetype or path.suffix.replace(".", "")
     )
     try:
-        sequence_data = parser(path.read_text())
+        data = parser(path.read_text())
     except ParseError as e:
         raise ParseError(f"Error while reading sequences from {path}: {e}")
-    return sequence_data
+
+    first_length = len(list(data.values())[0])
+    for name, seq in data.items():
+        if len(seq) != first_length:
+            raise ValidationError("Aligned sequences should all have the same length.")
+        if not is_valid_aligned_sequence(seq):
+            raise ValidationError(f"Invalid sequence ({name}): {seq}")
+
+    return data
 
 
-def get_parser(filetype: str) -> ParserFn:
-
-    """
-    Return parsing function for a given filetype extension.
-
-    :param filetype: extension of the filetype to parse, with no '.'
-    :raises ParseError: if filetype not recognised
-    :returns: parsing function
-    """
-
-    reader = PARSERS_BY_FILETYPE.get(filetype)
-    if not reader:
-        msg = (f"Cannot parse filetype '{filetype}'. "
-               f"Allowed file types are: {", ".join(PARSERS_BY_FILETYPE)}")
-        raise ParseError(msg)
-    return reader
-
-
-def parses(*__filetypes: str) -> Callable[[ParserFn], ParserFn]:
+@loader
+def load_sequences(path: PathType, filetype: str | None = None) -> dict[str, str]:
 
     """
-    Decorator for registering functions to the filetypes they parse.
+    Load sequences from a file.
 
-    :param __filetypes: extensions of the filetypes the decorated function can parse.
-    :returns: wrapper function
+    :param path: Path to file
+    :param filetype: (Optional) specific filetype to use. If not given, infer from path.
+    :raises ParseError: if any ParseError raised by the parsing function.
+    :raises ValidationError: if any sequences fail validation.
+    :return: Dictionary of sequences in the form {name: sequence}.
     """
 
-    def wrapper(fn: ParserFn):
-        for ft in __filetypes:
-            PARSERS_BY_FILETYPE[ft] = fn
-        return fn
-    return wrapper
+    path = Path(path)
+    parser = load_sequences.get_parser(
+        filetype or path.suffix.replace(".", "")
+    )
+    try:
+        data = parser(path.read_text())
+    except ParseError as e:
+        raise ParseError(f"Error while reading sequences from {path}: {e}")
+
+    for name, seq in data.items():
+        if not is_valid_sequence(seq):
+            raise ValidationError(f"Invalid sequence ({name}): {seq}")
+
+    return data
 
 
-@parses("afa", "fasta", "fa")
+@load_sequences.parser("fasta", "fa")
+@load_alignment.parser("afa")
 def read_fasta(text: str) -> dict[str, str]:
 
     """
@@ -107,8 +159,7 @@ def read_fasta(text: str) -> dict[str, str]:
 
     return sequences
 
-
-@parses("aln-clustal", "aln-clustal_num")
+@load_alignment.parser("aln-clustal", "aln-clustal_num")
 def read_clustal(text: str) -> dict[str, str]:
 
     """

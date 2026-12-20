@@ -2,7 +2,7 @@ import click
 from loguru import logger
 import sys
 
-from refine_msa.loading import load
+from refine_msa.loading import load_alignment, load_sequences
 from refine_msa.alignment import align
 from refine_msa.analysis import analyse, report
 from refine_msa.selection import condition, select, Operator
@@ -48,12 +48,12 @@ def main(
         sys.exit(1)
 
     if sequences:
-        seqs = load(sequences)
+        seqs = load_sequences(sequences)
         logger.info(f"{len(seqs)} sequences loaded.")
         aln = align(seqs)
         logger.info(f"Sequences aligned.")
     else:
-        aln = load(alignment)
+        aln = load_alignment(alignment)
         logger.info(f"Alignment with {len(aln)} sequences loaded.")
 
     results = analyse(aln)
