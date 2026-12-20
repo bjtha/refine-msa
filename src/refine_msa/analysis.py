@@ -31,7 +31,6 @@ def include(
         function: AnalysisFn | None = None,
         *, report_format: str | None = None
 ):
-
     """
     Register an analysis function.
 
@@ -247,3 +246,7 @@ def overall_entropy(aln: Alignment) -> float:
 
     entropy_per_position = calculate_entropy_per_position(aln)
     return sum(entropy_per_position) / len(entropy_per_position)
+
+@include(report_format="Num. sequences = {}")
+def number_of_sequences(aln: Alignment) -> int:
+    return len(aln)

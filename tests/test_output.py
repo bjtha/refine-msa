@@ -19,7 +19,7 @@ def test_alignment_to_fasta_string():
     ])
 
     # Alignments are converted to an aligned fasta string
-    assert alignment_to_fasta_string(aln) == text
+    assert sequences_to_fasta_string(aln) == text
 
     # ...unless 'ungapped' is True, in which case gaps are stripped
     text = "\n".join([
@@ -30,7 +30,7 @@ def test_alignment_to_fasta_string():
         "MKGLIIIGSAQVNSHTSALLLGIAVPTQIATHDSDFAKNE",
         ""
     ])
-    assert alignment_to_fasta_string(aln, ungapped=True) == text
+    assert sequences_to_fasta_string(aln, ungapped=True) == text
 
 def test_write_alignment_to_fasta():
 
@@ -50,5 +50,5 @@ def test_write_alignment_to_fasta():
 
     with tempfile.TemporaryDirectory() as tmpdir:
         path = Path(tmpdir) / "test.afa"
-        write_alignment_to_fasta(aln, path)
+        write_sequences_to_fasta(aln, path)
         assert path.read_text() == text

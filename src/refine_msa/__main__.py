@@ -6,14 +6,45 @@ from refine_msa.loading import load
 from refine_msa.alignment import align
 from refine_msa.analysis import analyse, report
 from refine_msa.selection import condition, select, Operator
+from refine_msa.output import write_sequences_to_fasta
 
 @click.command()
-@click.option('--alignment', help="Alignment file to refine")
-@click.option("--sequences", help="Sequences to align, then refine")
-def main(alignment: str, sequences: str) -> None:
+@click.option(
+    '--alignment', '-a',
+    help="Alignment file to refine",
+    type=click.Path(exists=True, dir_okay=False)
+)
+@click.option(
+    "--sequences", "-s",
+    help="Sequences to align, then refine",
+    type=click.Path(exists=True, dir_okay=False)
+)
+@click.option(
+    "--threshold", "-t",
+    help=\
+            "Correspondence threshold between 0 and 1 to apply "
+            "when selecting sequences. Default: 0.8.",
+    type=click.FloatRange(0.0, 1.0),
+    default=0.8,
+)
+@click.option(
+    "--output", "-o",
+    help="Path for output. Default: './refined.fa'.",
+    type=click.Path(),
+    default="./refined.fa"
+)
+def cli(*args, **kwargs) -> None:
+    main(*args, **kwargs)
+
+def main(
+        alignment: str | None = None,
+        sequences: str | None = None,
+        threshold: float= 0.8,
+        output: str = "./refined.fa"
+) -> None:
 
     if bool(alignment) == bool(sequences):
-        logger.error("Error: Provide one of '--alignment' or '--sequences'", err=True)
+        logger.error("Error: Provide one of '--alignment' or '--sequences'")
         sys.exit(1)
 
     if sequences:
@@ -26,16 +57,27 @@ def main(alignment: str, sequences: str) -> None:
         logger.info(f"Alignment with {len(aln)} sequences loaded.")
 
     results = analyse(aln)
-    items = report(results)
-    logger.info(f"Pre-refinement: {", ".join(items)}")
+    logger.info(f"Pre-refinement analysis:")
+    for item in report(results):
+        logger.info(item)
 
-    correspondence = results["per_sequence_correspondence"]
-    cr_greater_than_0_7 = condition(correspondence, Operator.GREATER_THAN, 0.83)
-    pruned_aln = select(aln, [cr_greater_than_0_7])
+    logger.info(f"Refining with a threshold of {threshold}")
+    conditions = [
+        condition(
+            results["per_sequence_correspondence"], Operator.GREATER_THAN, threshold
+        )
+    ]
+    selected = select(aln, conditions)
+    if len(selected) == 0:
+        logger.error(f"No sequences pass the threshold of {threshold}, aborting.")
+        sys.exit(1)
 
-    pruned_seqs = {name: seq.replace("-", "") for name, seq in pruned_aln.items()}
-
-    aln = align(pruned_seqs)
+    logger.info(f"Re-aligning {len(selected)} selected sequences")
+    aln = align(selected)
     results = analyse(aln)
-    items = report(results)
-    logger.info(f"Post-refinement: {", ".join(items)}")
+    logger.info("Post-refinement analysis:")
+    for item in report(results):
+        logger.info(item)
+
+    write_sequences_to_fasta(aln, output, ungapped=True)
+    logger.info(f"Sequences written to {output}")

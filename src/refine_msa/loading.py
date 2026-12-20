@@ -11,7 +11,6 @@ type ParserFn = Callable[[str], dict[str, str]]
 
 PARSERS_BY_FILETYPE: dict[str, ParserFn] = {}
 
-
 def load(path: PathType, filetype: str | None = None) -> dict[str, str]:
 
     """

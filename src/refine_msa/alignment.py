@@ -3,7 +3,7 @@ import platform
 import subprocess
 from tempfile import TemporaryDirectory
 
-from refine_msa.output import write_alignment_to_fasta
+from refine_msa.output import write_sequences_to_fasta
 from refine_msa.loading import load
 
 type Alignment = dict[str, str]
@@ -51,7 +51,7 @@ def align(seqs_by_name: dict[str, str]) -> Alignment:
         seqs_path = tmpdir / "seqs.fa"
         aln_path = tmpdir / "aln.afa"
 
-        write_alignment_to_fasta(seqs_by_name, seqs_path, ungapped=True)
+        write_sequences_to_fasta(seqs_by_name, seqs_path, ungapped=True)
 
         command = f"{path_to_binary} --align {seqs_path} --output {aln_path}"
         try:

@@ -4,18 +4,18 @@ from pathlib import Path
 type Alignment = dict[str, str]
 type PathType = str | os.PathLike
 
-def alignment_to_fasta_string(aln: Alignment, ungapped: bool = False) -> str:
+def sequences_to_fasta_string(sequences: dict[str, str], ungapped: bool = False) -> str:
 
     """
-    Convert sequence alignment into a fasta string.
+    Convert sequences into a fasta string.
 
-    :param aln: sequence alignment in the form { name : sequence }
+    :param sequences: sequences in the form { name : sequence }
     :param ungapped: Whether to strip the gap symbol '-' from the output, default False
     :return: fasta string
     """
 
     lines = []
-    for name, seq in aln.items():
+    for name, seq in sequences.items():
         lines.extend(
             [f">{name}",
              f"{seq.replace("-", "") if ungapped else seq}",
@@ -23,15 +23,19 @@ def alignment_to_fasta_string(aln: Alignment, ungapped: bool = False) -> str:
         )
     return "\n".join(lines)
 
-def write_alignment_to_fasta(aln: Alignment, path: PathType, ungapped: bool = False) -> None:
+def write_sequences_to_fasta(
+        sequences: dict[str, str],
+        path: PathType,
+        ungapped: bool = False
+) -> None:
 
     """
-    Write alignment to a fasta string.
+    Write sequences to a fasta file.
 
-    :param aln: sequence alignment as a dict in the form { name : sequence }
+    :param sequences: sequences as a dict in the form { name : sequence }
     :param path: file to write the sequences to
     :param ungapped: whether to strip gaps from the sequences, default False
     :return:
     """
 
-    Path(path).write_text(alignment_to_fasta_string(aln, ungapped))
+    Path(path).write_text(sequences_to_fasta_string(sequences, ungapped))

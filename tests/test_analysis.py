@@ -162,3 +162,14 @@ def test_report():
 
     items = report(results)
     assert items == ["Weight = 0.98 kg"]
+
+def test_number_of_sequences():
+
+    aln = {
+        "A": "M--",
+        "B": "-M-",
+        "C": "-MM",
+        "D": "MMM",
+        "E": "-MM"
+    }
+    assert number_of_sequences(aln) == 5
