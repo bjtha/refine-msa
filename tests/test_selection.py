@@ -2,6 +2,7 @@ import pytest
 
 from refine_msa.selection import *
 
+
 def test_condition():
 
     scores = {
@@ -26,6 +27,7 @@ def test_condition():
 
     with pytest.raises(ValueError, match="Elephant"):
         greater_than_one("Elephant")
+
 
 def test_selection():
 

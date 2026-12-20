@@ -2,6 +2,7 @@ import tempfile
 
 from refine_msa.output import *
 
+
 def test_alignment_to_fasta_string():
 
     aln = {
@@ -31,6 +32,7 @@ def test_alignment_to_fasta_string():
         ""
     ])
     assert sequences_to_fasta_string(aln, ungapped=True) == text
+
 
 def test_write_alignment_to_fasta():
 

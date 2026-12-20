@@ -22,6 +22,7 @@ def test_alignment_into_gap_mask():
     # Non-gaps are represented with 1, gaps with 0.
     assert alignment_into_gap_mask(aln) == correct_mask
 
+
 def test_calculate_score_matrix():
 
     mask = [
@@ -42,6 +43,7 @@ def test_calculate_score_matrix():
 
     # Each position is scored based on the proportion of other rows with the same value
     assert np.array_equal(calculate_score_matrix(mask), score_matrix)
+
 
 def test_calculate_entropy_per_position():
 
@@ -131,37 +133,53 @@ def test_include():
     result = analyse(aln)
     assert "list_names" not in result
 
-    # Decorating a function with include adds it to the analysis list
-    @include
-    def list_names(aln: dict) -> list[str]:
-        return list(aln)
+    try:
 
-    result = analyse(aln)
-    assert result["list_names"] == ["A", "B", "C", "D", "E"]
+        # Decorating a function with include adds it to the analysis list
+        @include
+        def list_names(aln: dict) -> list[str]:
+            return list(aln)
 
-    # Incorrect use raises ValueError
-    with pytest.raises(ValueError, match="must be Callable, not str"):
-        @include("banana")
-        def count():
-            ...
+        result = analyse(aln)
+        assert result["list_names"] == ["A", "B", "C", "D", "E"]
+
+        # Incorrect use raises ValueError
+        with pytest.raises(ValueError, match="must be Callable, not str"):
+            @include("banana")
+            def count():
+                ...
+
+    finally:
+        # Clean up registration dict
+        for fn in ("list_names", "count"):
+            if fn in ANALYSERS_BY_NAME:
+                ANALYSERS_BY_NAME.pop(fn)
+
 
 def test_report():
 
-    @include(report_format="Weight = {:.2f} kg")
-    def weight_in_kgs():
-        ...
+    try:
+        @include(report_format="Weight = {:.2f} kg")
+        def weight_in_kgs():
+            ...
 
-    @include
-    def height_in_cms():
-        ...
+        @include
+        def height_in_cms():
+            ...
 
-    results = {
-        "weight_in_kgs": 0.9755834,
-        "height_in_cms": 26,
-    }
+        results = {
+            "weight_in_kgs": 0.9755834,
+            "height_in_cms": 26,
+        }
 
-    items = report(results)
-    assert items == ["Weight = 0.98 kg"]
+        items = report(results)
+        assert items == ["Weight = 0.98 kg"]
+    finally:
+        # Clean up registration dict
+        for fn in ("weight_in_kgs", "height_in_cms"):
+            if fn in ANALYSERS_BY_NAME:
+                ANALYSERS_BY_NAME.pop(fn)
+
 
 def test_number_of_sequences():
 
