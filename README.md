@@ -1,5 +1,5 @@
 # refine-msa
-A tool for removing outlier sequences from multiple sequence alignments.
+A tool for removing outlier sequences from protein multiple sequence alignments.
 
 The input can be an alignment, or sequences to be aligned. Accepted file formats are fasta and clustal. Once 
 aligned, sequences are scored based on their correspondence, which is the extent to which gaps and non-gaps in the given 
@@ -22,7 +22,7 @@ outliers while keeping variety. The default threshold is 0.8, but a good value d
 
 The tool outputs the passing sequences as an aligned fasta.
 
-## Installation & Usage
+This project uses [Muscle v5](https://github.com/rcedgar/muscle) for the alignment steps, and comes packaged with the relevant binaries.
 
 ### Container
 
