@@ -10,10 +10,10 @@ from refine_msa.__main__ import *
 
 def run_main(**params) -> dict[str, str]:
     with TemporaryDirectory() as temp_dir:
-        output_path = str(Path(temp_dir) / "test_output.fa")
+        output_path = str(Path(temp_dir) / "test_output.afa")
         params.update({"output": output_path})
         main(**params)
-        return load_sequences(output_path)
+        return load_alignment(output_path)
 
 
 def test_with_alignment():

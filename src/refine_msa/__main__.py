@@ -40,7 +40,7 @@ def main(
         alignment: str | None = None,
         sequences: str | None = None,
         threshold: float= 0.8,
-        output: str = "./refined.fa"
+        output: str = "./refined.afa"
 ) -> None:
 
     if bool(alignment) == bool(sequences):
@@ -79,7 +79,7 @@ def main(
     for item in report(results):
         logger.info(item)
 
-    write_sequences_to_fasta(aln, output, ungapped=True)
+    write_sequences_to_fasta(aln, output)
     logger.info(f"Sequences written to {output}")
 
 if __name__ == "__main__":
